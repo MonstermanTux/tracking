@@ -55,7 +55,6 @@ button:active { transform: scale(0.95); }
 #toolbar button { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 4px 2px; font-size: 15px; border-radius: 24px; border: 1px solid #34353b; background: #1e1f23; }
 #toolbar #add-flag { background: #ff9f1a; border-color: #ff9f1a; color: #111; flex-grow: 1.25; }
 #toolbar #del-flag { flex-grow: 1.15; }
-#toolbar #div-l-btn, #toolbar #div-r-btn { flex: 0 0 auto; padding: 4px 10px; }
 #mm-sheet { width: 100%; max-width: 480px; background: #1e1f23; border-top: 1px solid #34353b; border-radius: 18px 18px 0 0; padding: 8px 14px 22px; display: flex; flex-direction: column; gap: 8px; }
 #mm-sheet button { min-height: 50px; text-align: left; padding: 0 16px; font-size: 17px; border-radius: 14px; border: 1px solid #34353b; background: #26272c; }
 #mm-sheet #mm-close { text-align: center; background: transparent; }
@@ -227,7 +226,7 @@ html.day .lic-about a { color:#0B5560; }
 <body>
 <div id="start-page" style="position:fixed;inset:0;background:#1a1a1a;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:200;">
   <h1 style="color:#ffeb3b;margin-bottom:4px;">Tracking</h1>
-  <div id="start-ver" style="font-size:13px;color:#aaa;margin-bottom:14px;">v9.5 · © All Breeds Tracking Club</div>
+  <div id="start-ver" style="font-size:13px;color:#aaa;margin-bottom:14px;">v9.6 · © All Breeds Tracking Club</div>
   <button id="start-badge" type="button" style="font-size:13px;padding:6px 12px;margin-bottom:12px;"></button>
   <p style="margin-bottom:16px;">Select track level</p>
   <select id="start-level" style="font-size:20px;padding:12px;margin-bottom:20px;">
@@ -260,8 +259,6 @@ html.day .lic-about a { color:#0B5560; }
 <div id="toolbar">
   <button id="add-flag">+50 m</button>
   <button id="del-flag">−50 m</button>
-  <button id="div-l-btn" style="display:none">Div L</button>
-  <button id="div-r-btn" style="display:none">Div R</button>
   <button id="undo">↶ Undo</button>
   <button id="finish-btn" type="button">🏁 Finish</button>
   <button id="menu-btn" type="button" aria-label="Menu">⋯ Menu</button><!-- V85_MAIN_A: bottom bar -->
@@ -321,7 +318,7 @@ html.day .lic-about a { color:#0B5560; }
 </div>
 <div id="about-modal" class="modal" style="z-index:460;"><!-- V87_LICENCE: Menu > About -->
   <div class="modal-content">
-    <h3 style="color:#ffeb3b;margin-top:0;">Tracking v9.5</h3>
+    <h3 style="color:#ffeb3b;margin-top:0;">Tracking v9.6</h3>
     <div id="about-lic" style="font-size:14px;"></div>
     <div class="lic-about">© All Breeds Tracking Club.<br>Unlock codes: email the secretary at <a href="mailto:trackingapp.zrphg@simplelogin.com?subject=Tracking%20app%20unlock%20code">trackingapp.zrphg@simplelogin.com</a><br>Suggestions: <a href="mailto:trackingapp.zrphg@simplelogin.com?subject=Tracking%20app%20suggestion">trackingapp.zrphg@simplelogin.com</a><br>Donations to the club equipment fund: <a href="mailto:trackingapp.zrphg@simplelogin.com?subject=Club%20equipment%20fund%20donation">contact us</a></div>
     <div style="display:flex;justify-content:flex-end;margin-top:10px;"><button id="about-close" type="button">Close</button></div>
@@ -345,6 +342,10 @@ html.day .lic-about a { color:#0B5560; }
 <div id="desc-modal" class="modal">
   <div class="modal-content">
     <h3 id="modal-title">Description</h3>
+    <div id="div-side-bar" style="display:none;gap:8px;margin:0 0 10px;justify-content:center;flex-wrap:wrap;"><!-- V96_TD10_DIVERSION_PROMPT -->
+      <button type="button" data-side="L" style="min-height:48px;min-width:42%;font-size:18px;font-weight:bold;">Diversion Left</button>
+      <button type="button" data-side="R" style="min-height:48px;min-width:42%;font-size:18px;font-weight:bold;">Diversion Right</button>
+    </div>
     <textarea id="desc-input" rows="6" placeholder="Location note (required)"></textarea>
     <div style="margin-top:8px;">
       <button type="button" id="dictate-btn" style="background:#ff5252;color:#fff;">🎤 Dictate</button>
@@ -398,6 +399,9 @@ html.day .lic-about a { color:#0B5560; }
       <span style="font-weight:bold;">Cross-track flag</span>
       <select id="pdf-cross-col" style="font-size:16px;min-height:36px;"><option value="std">Standard (as now)</option><option value="white">White</option><option value="green">Green</option><option value="orange">Orange</option><option value="blue">Blue</option><option value="pink">Pink</option><option value="custom">Custom…</option></select>
       <input type="color" id="pdf-cross-custom" value="#00bcd4" style="width:44px;height:36px;padding:0;">
+      <span id="pdf-sl-lab" style="font-weight:bold;">Start line flag</span>
+      <select id="pdf-sl-col" style="font-size:16px;min-height:36px;"><option value="std">Standard (as now)</option><option value="white">White</option><option value="green">Green</option><option value="orange">Orange</option><option value="blue">Blue</option><option value="pink">Pink</option><option value="custom">Custom…</option></select>
+      <input type="color" id="pdf-sl-custom" value="#1e8449" style="width:44px;height:36px;padding:0;">
     </div>
     <div style="margin-top:10px; display:flex; gap:8px; justify-content:flex-end;">
       <button id="pdf-cancel" type="button">Cancel</button>
@@ -677,7 +681,7 @@ document.getElementById('start-level').addEventListener('change', e => {
 // view-only guard for TD4+ tracks in free mode: nothing is lost, editing is just blocked
 document.addEventListener('click', e => {
   if (!isViewOnly() || !e.target || !e.target.closest) return;
-  const hit = e.target.closest('#add-flag, #del-flag, #div-l-btn, #div-r-btn, #finish-btn, #undo, #move-labels-btn, #leg-view button, #leg-view .bearing, #leg-view .edit-art, #leg-view input, #leg-view textarea, #leg-banner button:not(.flag-chip):not(.leg-nav)');
+  const hit = e.target.closest('#add-flag, #del-flag, #finish-btn, #undo, #move-labels-btn, #leg-view button, #leg-view .bearing, #leg-view .edit-art, #leg-view input, #leg-view textarea, #leg-banner button:not(.flag-chip):not(.leg-nav)');
   if (hit) { e.stopPropagation(); e.preventDefault(); showUnlock('TD' + level + ' is view only in the free version.'); }
 }, true);
 
@@ -724,6 +728,23 @@ function R(l) { return RULES.levels[l] || RULES.levels[1]; }
 function allowAcute(l) { return !!R(l).allowAcute; }
 function allowCross(l) { return !!R(l).allowCross; }
 function allowDiversion(l) { return !!R(l).allowDiversion; }
+function hasStartLine(l) { return R(l == null ? level : l).startType === 'gate'; } // V96_PDF_ISO_STARTLINE: rulebook Tests 7–10 'Start line 20 metres'; RULES startType 'gate'
+function hideDivSideBar() { const b = document.getElementById('div-side-bar'); if (b) b.style.display = 'none'; }
+function setDiversion(side, desc, onLeg) { // V96_TD10_DIVERSION_PROMPT
+  const leg = onLeg || currentLeg || legs[0]; if (!leg || (side !== 'L' && side !== 'R')) return;
+  const prev = leg.diversion || {}, last = leg.flags[leg.flags.length - 1];
+  leg.diversion = {side, desc: desc != null ? desc : (prev.desc || ''), atFlag: prev.atFlag != null ? prev.atFlag : (last && last.id != null ? last.id : 1)};
+  diversion = leg.diversion;
+}
+function askDiversionAfterAim() { // required L/R + note after Leg 1 aim, when no diversion is set
+  if (!allowDiversion(level) || legs.some(l => l.diversion)) return;
+  const bar = document.getElementById('div-side-bar');
+  const paint = () => { if (!bar || !pendingAction) return; bar.querySelectorAll('button[data-side]').forEach(b => { const on = b.dataset.side === pendingAction.divSide; b.style.background = on ? '#ffeb3b' : '#2a2b30'; b.style.color = on ? '#000' : '#fff'; b.style.border = on ? '2px solid #ffeb3b' : '2px solid #666'; }); };
+  const cb = desc => { hideDivSideBar(); saveState(); setDiversion(cb.divSide, desc, legs[0] || currentLeg); render(); drawMud(); autoSave(); };
+  cb.required = true; cb.needDivSide = true; cb.divSide = null;
+  openDesc('Diversion (required)', cb);
+  if (bar) { bar.style.display = 'flex'; bar.querySelectorAll('button[data-side]').forEach(b => { b.onclick = () => { if (pendingAction) pendingAction.divSide = b.dataset.side; paint(); }; }); paint(); }
+}
 function isAcuteDir(dir) { return dir === 'acL' || dir === 'acR'; }
 function legLength(leg) { return (leg.flags || []).filter(f => !f.isStart).length * FLAG_M; }
 function totalDist() { return legs.reduce((s, leg) => s + legLength(leg), 0); }
@@ -968,7 +989,7 @@ function newLeg() {
   // V91_AIM_AFTER_CORNER: every new leg asks for its bearing/aim straight away, after Flag 1 is drawn (so a 50 m leg with only
   // Flag 1 still gets one). Required: no blank, no Cancel. Leg 1 asks for the start description first, then the aim.
   const nl = currentLeg;
-  const askAim = () => { const cb = desc => { nl.flags.forEach(f => { if (!f.isStart) f.bearing = desc; }); render(); drawMud(); autoSave(); };
+  const askAim = () => { const cb = desc => { nl.flags.forEach(f => { if (!f.isStart) f.bearing = desc; }); render(); drawMud(); autoSave(); if (isFirst) askDiversionAfterAim(); }; // V96_TD10_DIVERSION_PROMPT
     cb.required = true; openDesc('Bearing / aim point for Leg ' + nl.id + ' (required)', cb); };
   if (isFirst) {
     const sd = desc => {
@@ -1198,9 +1219,6 @@ function render() {
   setTimeout(() => feRefresh(), 0); // v8.0 keep the flag edit screen current
   level = parseInt(levelEl.value) || level;
   refreshLockUI();
-  document.getElementById('div-l-btn').style.display = allowDiversion(level) ? 'inline-block' : 'none';
-  document.getElementById('div-r-btn').style.display = allowDiversion(level) ? 'inline-block' : 'none';
-
   if (!currentLeg) {
     legView.innerHTML = '<p style="text-align:center;margin-top:40px">Tap Begin or +50m Flag</p>';
     statusEl.textContent = `TD${level} – ready`;
@@ -1648,6 +1666,7 @@ function drawFullMap(pw, ph) {
   }
   // collision boxes: track dots + line samples, then each label as placed
   window.__mapPts = points; // V93_PDF_ISO_PENNANTS: flag positions for the PDF flag layers
+  window.__pdfGateEnds = null;
   labelBoxes = []; labelHits = []; aimHits = []; artRings = []; crossTags = []; ctSegs = []; window.__lbl = []; // V87_LABELS stats
   window.__endPt = points.length > 1 ? {x: points[points.length - 1].x, y: points[points.length - 1].y, px: points[points.length - 2].x, py: points[points.length - 2].y} : null; // V89_END_FLAG_CHEQUERED: the track's end point (+ V90 the point before it)
   if (printMode && window.pdfMmPx && window.__endPt && !window.__v89NoEndFlagBox) { // keep labels off the ~11 mm finish-flag symbol
@@ -1678,7 +1697,8 @@ function drawFullMap(pw, ph) {
         let ang = Math.atan2(p.y - prev.y, p.x - prev.x) + Math.PI/2;
         if (atF && nxt && prev !== p) { const a1 = Math.atan2(p.y - prev.y, p.x - prev.x), a2 = Math.atan2(nxt.y - p.y, nxt.x - p.x); ang = Math.atan2(Math.sin(a1) + Math.sin(a2), Math.cos(a1) + Math.cos(a2)) + Math.PI/2; }
         const CTH = Math.max(30 * fmScale, 36 / mapScale), ex = Math.cos(ang)*CTH, ey = Math.sin(ang)*CTH;
-        [0, 0.25, 0.75, 1].forEach(t => keep({x: mx + ex - 2*ex*t, y: my + ey - 2*ey*t}, cl, cr, CS, 6)); }); } }
+        [0, 0.25, 0.75, 1].forEach(t => keep({x: mx + ex - 2*ex*t, y: my + ey - 2*ey*t}, cl, cr, CS, 6)); });
+      if (hasStartLine() && window.__pdfGateEnds) window.__pdfGateEnds.forEach(p => keep(p, cl, cr, CS, 6)); } } // V96_PDF_ISO_STARTLINE
   window.__lineSegs = []; // V871_LABEL_CLEAR: drawn lines, for the label checks
   const L0 = legs[0], LN = legs[legs.length - 1];
   points.forEach((p, k) => {
@@ -1747,11 +1767,12 @@ function drawFullMap(pw, ph) {
     const glen = 20 / mapScale;
     fctx.strokeStyle = C.kStart || C.gate; // V89_PDF_COLOUR_MODE: start gate
     fctx.lineWidth = 4 / mapScale;
+    const g1 = {x: s.x - Math.cos(gateAng)*glen, y: s.y - Math.sin(gateAng)*glen}, g2 = {x: s.x + Math.cos(gateAng)*glen, y: s.y + Math.sin(gateAng)*glen};
+    window.__pdfGateEnds = [g1, g2]; // V96_PDF_ISO_STARTLINE
     fctx.beginPath();
-    fctx.moveTo(s.x - Math.cos(gateAng)*glen, s.y - Math.sin(gateAng)*glen);
-    fctx.lineTo(s.x + Math.cos(gateAng)*glen, s.y + Math.sin(gateAng)*glen);
+    fctx.moveTo(g1.x, g1.y); fctx.lineTo(g2.x, g2.y);
     fctx.stroke();
-    lineBoxes(s.x - Math.cos(gateAng)*glen, s.y - Math.sin(gateAng)*glen, s.x + Math.cos(gateAng)*glen, s.y + Math.sin(gateAng)*glen, 4 / mapScale); // V871_LABEL_CLEAR
+    lineBoxes(g1.x, g1.y, g2.x, g2.y, 4 / mapScale); // V871_LABEL_CLEAR
     fctx.fillStyle = C.gate;
     fctx.font = (11/mapScale) + 'px sans-serif';
     wrapText('GATE ' + RULES.gateWidthM + 'm', s.x + 8/mapScale, s.y + 14/mapScale, {o: L0, k: 'gate'});
@@ -2479,6 +2500,7 @@ function setDescKind(title) {
 }
 function openDesc(title, cb, existing) {
   stopDictation();
+  hideDivSideBar(); // V96: only the required diversion prompt shows the L/R bar
   { const cn = document.getElementById('desc-cancel'); if (cn) cn.style.display = cb && cb.required ? 'none' : ''; } // V91_AIM_AFTER_CORNER: required prompts have no Cancel
   if (cb && cb.allowEmpty) title += ' (clear the text to delete this aim)';
   document.getElementById('modal-title').textContent = title; setDescKind(title);
@@ -2495,8 +2517,10 @@ document.getElementById('desc-ok').onclick = () => {
   stopDictation();
   const desc = document.getElementById('desc-input').value.trim();
   const title = document.getElementById('modal-title').textContent;
+  if (pendingAction && pendingAction.needDivSide && pendingAction.divSide !== 'L' && pendingAction.divSide !== 'R') return alert('Choose Left or Right for the diversion'); // V96_TD10_DIVERSION_PROMPT
   if (!desc && !(pendingAction && pendingAction.allowEmpty)) return alert('Description required');
   document.getElementById('desc-modal').classList.remove('show');
+  hideDivSideBar();
   const cb = pendingAction; pendingAction = null; // V91: cleared first, so a callback may open the next prompt (corner note -> new leg aim)
   if (cb) cb(desc);
 };
@@ -2504,6 +2528,7 @@ document.getElementById('desc-cancel').onclick = () => {
   stopDictation();
   if (pendingAction && pendingAction.required) return; // V91: a required aim can't be skipped
   document.getElementById('desc-modal').classList.remove('show');
+  hideDivSideBar();
   const cb = pendingAction; pendingAction = null;
   if (cb && cb.onCancel) cb.onCancel(); // V91: Leg 1 start description skipped -> still ask for the aim
 };
@@ -2814,7 +2839,7 @@ function makeTrackPdf(info) {
   const flagPts = mp.map((p, idx) => ({p, idx})).filter(o => o.p.fo && o.idx < mp.length - 1); // every flag except the end (chequered flags)
   const fCol = cmode === 'colour' ? pdfColHex(info.flagCol !== undefined ? info.flagCol : pdfFlagSetting(PDF_FLAG_KEY)) : null; // V93_PDF_FLAG_PALETTE: Colour PDF only
   const sCol = cmode === 'colour' ? pdfColHex(info.startCol !== undefined ? info.startCol : pdfFlagSetting(PDF_START_KEY)) : null;
-  window.lastPdfFlagCols = {flag: fCol, start: sCol, cross: cmode === 'colour' ? pdfColHex(info.crossCol !== undefined ? info.crossCol : pdfFlagSetting(PDF_CROSS_KEY)) : null, mode: cmode};
+  window.lastPdfFlagCols = {flag: fCol, start: sCol, cross: cmode === 'colour' ? pdfColHex(info.crossCol !== undefined ? info.crossCol : pdfFlagSetting(PDF_CROSS_KEY)) : null, sl: cmode === 'colour' ? pdfColHex(info.slCol !== undefined ? info.slCol : pdfFlagSetting(PDF_SL_KEY)) : null, mode: cmode};
   if (fCol || sCol) { // the chosen colour over the flag dot (same size, thin dark rim so white shows on white paper); ground layer
     g.save(); g.lineWidth = 1.6; g.strokeStyle = '#222';
     const ringAt = new Set((artRings || []).filter(z => z.atFlag).map(z => z.p)); // an article ring at the flag covers the dot: leave the ring alone
@@ -2852,7 +2877,22 @@ function makeTrackPdf(info) {
       g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(tip[0], tip[1]); g.lineTo(Bt[0], Bt[1]); g.closePath(); g.fill(); g.stroke();
       g.fillStyle = '#333'; g.beginPath(); g.arc(T[0], T[1], 1.7, 0, Math.PI * 2); g.fill(); g.restore();
       window.lastPdfCtSticks.push(k); });
-  } else { window.lastPdfCtSticks = []; }
+    // V96_PDF_ISO_STARTLINE: 6 mm upright pennants at both ends of the start line (gate levels, Tilted + flags only)
+    window.lastPdfStartLineSticks = [];
+    if (hasStartLine() && (window.__pdfGateEnds || []).length === 2) {
+      const SS = PDF_CT_STICK_MM * 150 / 25.4, slCol = cmode === 'colour' ? pdfColHex(info.slCol !== undefined ? info.slCol : pdfFlagSetting(PDF_SL_KEY)) : null;
+      const slStd = slCol || (cmode === 'colour' ? '#1e8449' : '#9a9a9a');
+      window.lastPdfFlagCols.sl = slCol;
+      const slSticks = window.__pdfGateEnds.map(p => { const v = vPage(p.x, p.y), B = [v[0], tY(v[1])]; return {B, T: [B[0], B[1] - SS], col: slStd, S: SS}; }).sort((a, b) => a.B[1] - b.B[1]);
+      slSticks.forEach(k => { const {B, T} = k, dx = T[0] - B[0], dy = T[1] - B[1];
+        g.save(); g.lineCap = 'round'; g.strokeStyle = '#333'; g.lineWidth = 2.0; g.beginPath(); g.moveTo(B[0], B[1]); g.lineTo(T[0], T[1]); g.stroke();
+        const A = [T[0] + dx * 0.02, T[1] + dy * 0.02], Bt = [T[0] - dx * 0.4, T[1] - dy * 0.4], tip = [(A[0] + Bt[0]) / 2 + SS * 0.62, (A[1] + Bt[1]) / 2 + SS * 0.03];
+        g.fillStyle = k.col; g.strokeStyle = '#222'; g.lineWidth = 1.2; g.lineJoin = 'round';
+        g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(tip[0], tip[1]); g.lineTo(Bt[0], Bt[1]); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = '#333'; g.beginPath(); g.arc(T[0], T[1], 1.7, 0, Math.PI * 2); g.fill(); g.restore();
+        window.lastPdfStartLineSticks.push(k); });
+    }
+  } else { window.lastPdfCtSticks = []; window.lastPdfStartLineSticks = []; }
   window.lastPdfEndFlag = null; window.lastPdfFinishUpright = null;
   if (pview === 'tiltflags' && window.__endPt) { // V94_PDF_FINISH_UPRIGHT: Tilted + flags — crossed finish flags on upright sticks, palette colour, not rotated with the last leg
     const ev = vPage(window.__endPt.x, window.__endPt.y), B = [ev[0], tY(ev[1])];
@@ -2926,7 +2966,7 @@ function pdfViewDir() { try { const v = localStorage.getItem(PDF_VDIR_KEY); retu
 function setPdfViewDir(v) { try { localStorage.setItem(PDF_VDIR_KEY, PDF_VDIRS.includes(v) ? v : 'default'); } catch (e) {} }
 function pdfViewDirFromForm() { const s = document.getElementById('pdf-viewdir'); return s && PDF_VDIRS.includes(s.value) ? s.value : 'default'; }
 // V93_PDF_FLAG_PALETTE: Colour PDF flag colour + separate start flag colour; 'std' = as before (black flags, green start)
-const PDF_FLAG_KEY = 'pdf-flag-col', PDF_START_KEY = 'pdf-start-col', PDF_CROSS_KEY = 'pdf-cross-col'; // V95_PDF_ISO_CROSSTRACK
+const PDF_FLAG_KEY = 'pdf-flag-col', PDF_START_KEY = 'pdf-start-col', PDF_CROSS_KEY = 'pdf-cross-col', PDF_SL_KEY = 'pdf-sl-col'; // V96_PDF_ISO_STARTLINE
 const PDF_FLAG_PRESETS = {white: '#ffffff', green: '#2e9d47', orange: '#ff8a1f', blue: '#2f6fd6', pink: '#ff6fb5'};
 const pdfColOk = v => v === 'std' || !!PDF_FLAG_PRESETS[v] || /^#[0-9a-f]{6}$/i.test(v || '');
 function pdfFlagSetting(key) { try { const v = localStorage.getItem(key); return pdfColOk(v) ? v : 'std'; } catch (e) { return 'std'; } }
@@ -2938,13 +2978,15 @@ function pdfFlagColToForm(v, sel, inp) { const s = document.getElementById(sel),
 function pdfFormShow() { const mono = pdfColourFromForm() === 'mono', r = document.getElementById('pdf-flagcol-row'); if (r) r.style.display = mono ? 'none' : 'grid';
   document.querySelectorAll('#pdf-view-row .pdf-vw').forEach(l => { const on = l.querySelector('input').checked; l.style.borderColor = on ? '#ffeb3b' : '#888'; l.style.background = on ? 'rgba(255,235,59,0.15)' : 'transparent'; });
   const vd = document.getElementById('pdf-viewdir-row'); if (vd) vd.style.display = pdfViewFromForm() !== 'flat' ? 'block' : 'none'; // V93_PDF_ISO_VIEWDIR
-  [['pdf-flag-col', 'pdf-flag-custom'], ['pdf-start-col', 'pdf-start-custom'], ['pdf-cross-col', 'pdf-cross-custom']].forEach(([a, b]) => { const s = document.getElementById(a), c = document.getElementById(b); if (s && c) c.style.visibility = s.value === 'custom' ? 'visible' : 'hidden'; }); }
+  const slOn = !mono && pdfViewFromForm() === 'tiltflags' && hasStartLine(); // V96_PDF_ISO_STARTLINE: only gate levels (TD7–10) on Tilted + flags colour PDFs
+  ['pdf-sl-lab', 'pdf-sl-col', 'pdf-sl-custom'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = slOn ? '' : 'none'; });
+  [['pdf-flag-col', 'pdf-flag-custom'], ['pdf-start-col', 'pdf-start-custom'], ['pdf-cross-col', 'pdf-cross-custom'], ['pdf-sl-col', 'pdf-sl-custom']].forEach(([a, b]) => { const s = document.getElementById(a), c = document.getElementById(b); if (s && c) c.style.visibility = (!slOn && a === 'pdf-sl-col') ? 'hidden' : (s.value === 'custom' ? 'visible' : 'hidden'); }); }
 document.querySelectorAll('#pdf-colour-row input, #pdf-view-row input, #pdf-flagcol-row select').forEach(r => r.addEventListener('change', pdfFormShow));
 document.getElementById('pdf-btn').onclick = () => {
   if (!trackDone) return alert('Finish the track first');
   { const m = pdfColourMode(); document.getElementById('pdf-colour-colour').checked = m === 'colour'; document.getElementById('pdf-colour-mono').checked = m === 'mono'; pdfCmShow(); }
   { const v = pdfViewMode(); PDF_VIEWS.forEach(k => { const r = document.getElementById('pdf-view-' + k); if (r) r.checked = k === v; }); // V93
-    pdfFlagColToForm(pdfFlagSetting(PDF_FLAG_KEY), 'pdf-flag-col', 'pdf-flag-custom'); pdfFlagColToForm(pdfFlagSetting(PDF_START_KEY), 'pdf-start-col', 'pdf-start-custom'); pdfFlagColToForm(pdfFlagSetting(PDF_CROSS_KEY), 'pdf-cross-col', 'pdf-cross-custom');
+    pdfFlagColToForm(pdfFlagSetting(PDF_FLAG_KEY), 'pdf-flag-col', 'pdf-flag-custom'); pdfFlagColToForm(pdfFlagSetting(PDF_START_KEY), 'pdf-start-col', 'pdf-start-custom'); pdfFlagColToForm(pdfFlagSetting(PDF_CROSS_KEY), 'pdf-cross-col', 'pdf-cross-custom'); pdfFlagColToForm(pdfFlagSetting(PDF_SL_KEY), 'pdf-sl-col', 'pdf-sl-custom');
     { const s = document.getElementById('pdf-viewdir'); if (s) s.value = pdfViewDir(); } pdfFormShow(); }
   ['dog','comp','judge','steward'].forEach(k => { document.getElementById('pdf-' + k).value = localStorage.getItem('pdf-' + k) || ''; });
   const dt = document.getElementById('pdf-date'); if (!dt.value) dt.value = new Date().toISOString().slice(0, 10);
@@ -2952,7 +2994,7 @@ document.getElementById('pdf-btn').onclick = () => {
 };
 // V871_MENU_PDF: Menu > PDF (only after the track has passed Finish). Unchanged since the last PDF -> straight to View/Send.
 // Edited since Finish -> the Finish checks run again; if they pass, the PDF is rebuilt from the current track.
-function pdfTrackSig() { return JSON.stringify({level, legs, hideDesc, lic: licenseText(), cm: pdfColourMode(), vw: pdfViewMode(), vd: pdfViewDir(), fc: pdfFlagSetting(PDF_FLAG_KEY), sc: pdfFlagSetting(PDF_START_KEY), xc: pdfFlagSetting(PDF_CROSS_KEY)}); } // V93 + V95 cross colour
+function pdfTrackSig() { return JSON.stringify({level, legs, hideDesc, lic: licenseText(), cm: pdfColourMode(), vw: pdfViewMode(), vd: pdfViewDir(), fc: pdfFlagSetting(PDF_FLAG_KEY), sc: pdfFlagSetting(PDF_START_KEY), xc: pdfFlagSetting(PDF_CROSS_KEY), sl: pdfFlagSetting(PDF_SL_KEY)}); } // V96 start-line colour
 function menuPdf() {
   if (!finishedOnce) return alert('Finish the track first');
   if (!trackDone) {
@@ -2978,6 +3020,7 @@ document.getElementById('pdf-make').onclick = async () => {
   info.flagCol = pdfFlagColFromForm('pdf-flag-col', 'pdf-flag-custom'); setPdfFlagSetting(PDF_FLAG_KEY, info.flagCol); // V93_PDF_FLAG_PALETTE
   info.startCol = pdfFlagColFromForm('pdf-start-col', 'pdf-start-custom'); setPdfFlagSetting(PDF_START_KEY, info.startCol);
   info.crossCol = pdfFlagColFromForm('pdf-cross-col', 'pdf-cross-custom'); setPdfFlagSetting(PDF_CROSS_KEY, info.crossCol); // V95_PDF_ISO_CROSSTRACK
+  info.slCol = pdfFlagColFromForm('pdf-sl-col', 'pdf-sl-custom'); setPdfFlagSetting(PDF_SL_KEY, info.slCol); // V96_PDF_ISO_STARTLINE
   document.getElementById('pdf-modal').classList.remove('show');
   const blob = makeTrackPdf(info);
   const name = 'Tracking-TD' + level + (info.dog ? '-' + info.dog.replace(/[^\w-]+/g, '_') : '') + (dv ? '-' + dv : '') + '.pdf';
@@ -3034,14 +3077,6 @@ if (document.getElementById('article-btn')) document.getElementById('article-btn
 if (document.getElementById('article-at-btn')) document.getElementById('article-at-btn').onclick = () => {
   if (!currentLeg) return;
   openDesc('Article at flag', desc => placeArticle(currentLeg.flags.length-1, desc, true));
-};
-document.getElementById('div-l-btn').onclick = () => {
-  if (!allowDiversion(level)) return;
-  openDesc('Diversion left note', desc => { saveState(); currentLeg.diversion = {side:'L', desc, atFlag: currentLeg.flags[currentLeg.flags.length-1].id}; diversion = currentLeg.diversion; render(); });
-};
-document.getElementById('div-r-btn').onclick = () => {
-  if (!allowDiversion(level)) return;
-  openDesc('Diversion right note', desc => { saveState(); currentLeg.diversion = {side:'R', desc, atFlag: currentLeg.flags[currentLeg.flags.length-1].id}; diversion = currentLeg.diversion; render(); });
 };
 
 levelEl.onchange = () => {
@@ -3192,7 +3227,7 @@ document.getElementById('new-nosave').onclick = () => {
 //   "track":{level,legs,articlesPlaced,crossTracksPlaced,hideDesc,trackDone,t}}
 // Future versions must keep reading formatVersion 1 files.
 // v7.5 optional (still format v1): flag.lblOff / leg.lblOff = {key:[dx,dy]} moved-label offsets; absent = auto placement.
-const TRACK_FORMAT = 'tracking-track', TRACK_FORMAT_VERSION = 1, APP_VERSION = '9.5';
+const TRACK_FORMAT = 'tracking-track', TRACK_FORMAT_VERSION = 1, APP_VERSION = '9.6';
 // ===== v7.7: plain-English .track file (format 2). Grammar in FILE-FORMAT.md. =====
 // Line:  Head (optional comment): name value; name value; ...
 // value: none | yes | no | number | bare word | "JSON string" | {JSON} | [JSON]
@@ -3512,12 +3547,13 @@ function feRender() {
   const cards = leg.flags.map((g, i) => {
     const sel = i === fi, rows = [], ed = (act, cls, html) => rows.push(`<div class="fe-row"${sel ? ` data-fe="${act}"` : ''}><span class="fe-dot ${cls}"></span><span>${html}</span></div>`);
     if (g.isStart && leg.start) ed('edit-start', 'loc', 'Start: ' + feEsc(leg.start.desc || '(no description)'));
+    if (g.isStart && li === 0 && allowDiversion(level)) { const dv = (leg.diversion || (legs.find(l => l.diversion) || {}).diversion); // V96: direction + note on Flag 0
+      ed('edit-div', 'dir', dv ? ('Diversion ' + (dv.side === 'R' ? 'RIGHT' : 'LEFT') + (dv.desc || dv.note ? ': ' + feEsc(dv.desc || dv.note) : '')) : 'Diversion not set'); }
     if (!g.isStart) { const ai = feAimInfo(leg, i); if (ai.isNew) ed('dict-aim', 'dir', 'Aim: ' + feEsc(g.bearing)); }
     if (g.article) ed('dict-art', 'loc', `${feEsc(g.article.label || '')} ${feEsc(artTxt(g.article))} · ${g.article.atFlag ? 'at' : 'before'} F${g.isStart ? 0 : g.id}`);
     const ct = (leg.crossTracks || []).find(x => x.afterFlag === i);
     if (ct) ed('dict-cross', 'ct', `${feCtTag(li, i)} ${feEsc(ct.desc || '')} · ${ct.atFlag ? 'at' : 'before'} F${g.id}`);
     if (i === lastI && !g.isStart && editing) { const d = g.direction || leg.exitDir; ed('edit-corner', 'dir', 'Turn ' + (d ? FE_DIRS[d] || d : '– choose below') + (g.cornerNote ? ' · ' + feEsc(g.cornerNote) : '')); }
-    if (leg.diversion && leg.diversion.atFlag === g.id) ed('edit-div', 'loc', 'Diversion ' + feEsc(leg.diversion.side || leg.diversion.dir || '') + ': ' + feEsc(leg.diversion.desc || leg.diversion.note || ''));
     if (i === lastI && !editing && (hideDesc || trackDone)) ed('edit-hide', 'loc', 'Hide: ' + feEsc(hideDesc || '(no description)'));
     if (g.gps) rows.push(`<div class="fe-row fe-sub2">📍 GPS ${(+g.gps.lat).toFixed(5)}, ${(+g.gps.lng).toFixed(5)}</div>`);
     if (!rows.length) rows.push(`<div class="fe-row fe-sub2">${g.bearing ? 'Following aim “' + feEsc(g.bearing) + '”' : 'No notes'}</div>`);
@@ -3554,7 +3590,10 @@ function feRender() {
   if (f.cornerNote) pMore += btn('delcorner', '🗑 Corner note', ' class="red"' + dis);
   if (f.article && !f.isStart) pMore += btn('delart', '🗑 Article ' + feEsc(f.article.label || ''), ' class="red"' + dis);
   if (ct) pMore += btn('delcross', '🗑 ' + feCtTag(li, fi), ' class="red"' + dis);
-  if (leg.diversion && leg.diversion.atFlag === f.id) pMore += btn('deldiv', '🗑 Diversion', ' class="red"' + dis);
+  if (f.isStart && li === 0 && allowDiversion(level)) { const dv = leg.diversion || (legs.find(l => l.diversion) || {}).diversion; // V96_TD10_DIVERSION_PROMPT
+    pMore += `<div class="fe-seg">${btn('div-l', 'Div L', (dv && dv.side === 'L' ? ' class="on"' : '') + dis)}${btn('div-r', 'Div R', (dv && dv.side === 'R' ? ' class="on"' : '') + dis)}</div>`;
+    pMore += btn('edit-div', '✎ Diversion note', dis);
+    if (dv) pMore += btn('deldiv', '🗑 Diversion', ' class="red"' + dis); }
   const offs = f.lblOff && typeof f.lblOff === 'object' ? Object.keys(f.lblOff) : [];
   offs.forEach(x => { pMore += btn('dellbl', '↺ ' + feEsc(FE_LBL[x] || x), ` data-k="${feEsc(x)}"` + dis); });
   if (!f.isStart) pMore += btn('delflag', '🗑 Delete flag', ' class="red"' + dis);
@@ -3582,7 +3621,10 @@ function feRender() {
   acts.push(btn('insert', '＋ Insert flag after', dis));
   if (isLast && !f.isStart && editing) acts.push(btn('edit-corner', '✎ Corner note', dis));
   if (f.cornerNote) acts.push(btn('delcorner', '🗑 Corner note', ' class="red"' + dis));
-  if (leg.diversion && leg.diversion.atFlag === f.id) acts.push(btn('deldiv', '🗑 Diversion', ' class="red"' + dis));
+  if (f.isStart && li === 0 && allowDiversion(level)) { const dv = leg.diversion || (legs.find(l => l.diversion) || {}).diversion;
+    acts.push(`<div class="fe-seg">${btn('div-l', 'Div L', (dv && dv.side === 'L' ? ' class="on"' : '') + dis)}${btn('div-r', 'Div R', (dv && dv.side === 'R' ? ' class="on"' : '') + dis)}</div>`);
+    acts.push(btn('edit-div', '✎ Diversion note', dis));
+    if (dv) acts.push(btn('deldiv', '🗑 Diversion', ' class="red"' + dis)); }
   offs.forEach(x => acts.push(btn('dellbl', '↺ ' + feEsc(FE_LBL[x] || x), ` data-k="${feEsc(x)}"` + dis)));
   if (!isLast) acts.push(btn('jump', '↱ Go to corner F' + (leg.flags[lastI].isStart ? 0 : leg.flags[lastI].id), ` data-i="${lastI}"`));
   if (!f.isStart) acts.push(btn('delflag', '🗑 Delete flag', ' class="red"' + dis));
@@ -3613,7 +3655,11 @@ function feAct(act, btn) {
     case 'edit-start': if (leg.start) openDesc('Start description', d => { feField('start', d); render(); feRefresh(); }, leg.start.desc || ''); return;
     case 'edit-corner': return openDesc('Corner note', d => { feField('corner', d); render(); feRefresh(); }, f.cornerNote || '');
     case 'edit-hide': return openDesc('Hide / finish description', d => { feField('hide', d); render(); feRefresh(); }, hideDesc || '');
-    case 'edit-div': if (leg.diversion) openDesc('Diversion note', d => { feField('div', d); render(); feRefresh(); }, leg.diversion.desc || leg.diversion.note || ''); return;
+    case 'div-l': case 'div-r': { // V96: change diversion side from Flag 0
+      const host = legs[0] || leg; feSnap(); saveState(); setDiversion(act === 'div-r' ? 'R' : 'L', host.diversion ? host.diversion.desc : '', host); render(); drawMud(); feRender(); return; }
+    case 'edit-div': { const host = (leg.diversion ? leg : (legs.find(l => l.diversion) || legs[0] || leg));
+      if (!host.diversion) { feSnap(); saveState(); setDiversion('L', '', host); }
+      openDesc('Diversion note', d => { setDiversion(host.diversion.side, d, host); render(); feRefresh(); }, host.diversion.desc || host.diversion.note || ''); return; }
     case 'gps':
       if (!navigator.geolocation) return alert('GPS not available');
       btn.textContent = '📍 …';
