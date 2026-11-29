@@ -226,7 +226,7 @@ html.day .lic-about a { color:#0B5560; }
 <body>
 <div id="start-page" style="position:fixed;inset:0;background:#1a1a1a;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:200;">
   <h1 style="color:#ffeb3b;margin-bottom:4px;">Tracking</h1>
-  <div id="start-ver" style="font-size:13px;color:#aaa;margin-bottom:14px;">v9.6 · © All Breeds Tracking Club</div>
+  <div id="start-ver" style="font-size:13px;color:#aaa;margin-bottom:14px;">v9.7 · © All Breeds Tracking Club</div>
   <button id="start-badge" type="button" style="font-size:13px;padding:6px 12px;margin-bottom:12px;"></button>
   <p style="margin-bottom:16px;">Select track level</p>
   <select id="start-level" style="font-size:20px;padding:12px;margin-bottom:20px;">
@@ -318,7 +318,7 @@ html.day .lic-about a { color:#0B5560; }
 </div>
 <div id="about-modal" class="modal" style="z-index:460;"><!-- V87_LICENCE: Menu > About -->
   <div class="modal-content">
-    <h3 style="color:#ffeb3b;margin-top:0;">Tracking v9.6</h3>
+    <h3 style="color:#ffeb3b;margin-top:0;">Tracking v9.7</h3>
     <div id="about-lic" style="font-size:14px;"></div>
     <div class="lic-about">© All Breeds Tracking Club.<br>Unlock codes: email the secretary at <a href="mailto:trackingapp.zrphg@simplelogin.com?subject=Tracking%20app%20unlock%20code">trackingapp.zrphg@simplelogin.com</a><br>Suggestions: <a href="mailto:trackingapp.zrphg@simplelogin.com?subject=Tracking%20app%20suggestion">trackingapp.zrphg@simplelogin.com</a><br>Donations to the club equipment fund: <a href="mailto:trackingapp.zrphg@simplelogin.com?subject=Club%20equipment%20fund%20donation">contact us</a></div>
     <div style="display:flex;justify-content:flex-end;margin-top:10px;"><button id="about-close" type="button">Close</button></div>
@@ -1683,7 +1683,7 @@ function drawFullMap(pw, ph) {
     // and off the upright finish flags, all of which stand above the squashed ground on the page
     const K = window.__pdfStickKeep, kx = mapScale * K.k, ky = kx * K.tilt, up = K.S * 1.05, lft = K.S * 0.3, rgt = K.S * 0.7;
     const keep = (p, l, r, u, dn) => { if (!K.rot) labelBoxes.push({x: p.x - l / kx, y: p.y - u / ky, w: (l + r) / kx, h: (u - dn) / ky});
-      else labelBoxes.push({x: p.x + dn / ky, y: p.y - l / kx, w: (u - dn) / ky, h: (l + r) / kx}); };
+      else labelBoxes.push({x: p.x - l / ky, y: p.y - u / kx, w: (l + r) / ky, h: (u - dn) / kx}); }; // V97: view-up is map-top / page-left
     if (K.flags) points.forEach((p, idx) => { if (p.fo && idx < points.length - 1) keep(p, lft, rgt, up, 8); });
     if (window.__endPt && points.length > 1) {
       if (K.flags) { const Fu = (K.F || K.S * 1.5) * 1.05; keep(points[points.length - 1], lft * 1.5, rgt * 1.5 * 1.15, Fu, 8); } // V95_PDF_FINISH_SIZE15: keep-out matches 12 mm finish sticks
@@ -2620,13 +2620,15 @@ const END_FLAG_S_MM = 10.8;
 const PDF_TILT = 0.6, PDF_STICK_MM = 8, PDF_FINISH_STICK_MM = 12, PDF_CT_STICK_MM = 6; // V93: ground 60 % height; V95: corner 8 mm, finish 12 mm (1.5x), cross-track 6 mm (0.75x)
 // V94_PDF_FINISH_UPRIGHT: crossed chequered finish flags on upright sticks, planted at the ground point B [page x, y].
 // darkCol is the flag-palette colour in Colour mode (black if unset or white); Monochrome stays black/white. Never rotated with the last leg.
-function drawFinishUpright(g, B, S, darkCol) {
+function drawFinishUpright(g, B, S, darkCol, axis) { // V97_PDF_ISO_STICKS_PAGEUP: axis.up / axis.right; portrait default is page-up
   const dark = (darkCol && String(darkCol).toLowerCase() !== '#ffffff') ? darkCol : '#000';
+  const up = (axis && axis.up) || [0, -1], rt = (axis && axis.right) || [1, 0];
   const lean = 0.22 * S, lw = Math.max(1.5, 0.055 * S);
-  const poles = [-1, 1].map(sx => ({bx: B[0] + sx * lean * 0.12, by: B[1], tx: B[0] + sx * lean, ty: B[1] - S, sx}));
+  const poles = [-1, 1].map(sx => ({bx: B[0] + rt[0] * sx * lean * 0.12, by: B[1] + rt[1] * sx * lean * 0.12,
+    tx: B[0] + rt[0] * sx * lean + up[0] * S, ty: B[1] + rt[1] * sx * lean + up[1] * S, sx}));
   const flag = (P) => {
-    const W = 0.5 * S, H = 0.36 * S, NX = 4, NY = 3, ux = P.sx, wav = 0.05 * S;
-    const pt = (u, v) => [P.tx + ux * u * W, P.ty + v * H + Math.sin(u * Math.PI * 1.6) * wav + u * 0.06 * S];
+    const W = 0.5 * S, H = 0.36 * S, NX = 4, NY = 3, flyx = rt[0] * P.sx, flyy = rt[1] * P.sx, dnx = -up[0], dny = -up[1], wav = 0.05 * S;
+    const pt = (u, v) => { const along = v * H + Math.sin(u * Math.PI * 1.6) * wav + u * 0.06 * S; return [P.tx + flyx * u * W + dnx * along, P.ty + flyy * u * W + dny * along]; };
     for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) {
       const a = pt(i / NX, j / NY), b = pt((i + 1) / NX, j / NY), c = pt((i + 1) / NX, (j + 1) / NY), d = pt(i / NX, (j + 1) / NY);
       g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.lineTo(d[0], d[1]); g.closePath();
@@ -2683,6 +2685,7 @@ function makeTrackPdf(info) {
   const vdirRaw = info.viewDir !== undefined ? info.viewDir : pdfViewDir(), vdir = tilt && PDF_VDIRS.includes(vdirRaw) ? vdirRaw : 'default';
   window.lastPdfViewDir = vdir; window.__pdfViewDir = (tilt && vdir !== 'default') ? vdir : null; // V93_PDF_ISO_VIEWDIR: along/left/right rotate the ground before tilt; Page default keeps the old output
   const land = false; let rot = (tilt && vdir !== 'default') ? false : ext[0] > ext[1]; // directed views: no extra 90° turn (the heading is the view)
+  if (window.__pdfTestRot && tilt) rot = true; // V97 tests: force landscape rotation with a directed 45° view
   const defaultRot = rot; // V95_PDF_ISO_AUTOFIT: 'current default orientation' (map turned 90° when the along-heading track is wider than tall)
   window.lastPdfOrient = {land, rot, w: ext[0], h: ext[1]}; window.lastPdfAutofit = null;
   const PW = land ? 1754 : 1240, PH = land ? 1240 : 1754; // A4 @150dpi
@@ -2742,12 +2745,16 @@ function makeTrackPdf(info) {
   // draw map at fixed size, unzoomed, then convert to black ink on white
   const cmode = info.colour === 'mono' || info.colour === 'colour' ? info.colour : pdfColourMode(); window.lastPdfMode = cmode; // V89_PDF_COLOUR_MODE
   const sv = [mapScale, mapTx, mapTy]; mapScale = 1; mapTx = 0; mapTy = 0; printMode = true; pdfColourPrint = cmode === 'colour';
-  const IW = PW - 2 * M - 12, IH0 = PH - MY - M - 12 - legendH;
+  const IWfull = PW - 2 * M - 12, IH0 = PH - MY - M - 12 - legendH;
   // V93_PDF_ISO_PENNANTS: Tilted views squash the whole ground layer (map, text, rings, swipes) by TILT in page height, one
   // transform; HR = headroom above it for the flag sticks. Flat: IH = IH0 and nothing below changes.
   const TILT = PDF_TILT, HR = tilt ? Math.round((pview === 'tiltflags' ? PDF_FINISH_STICK_MM : PDF_STICK_MM) * 150 / 25.4 * 1.2) : 0; // V95: tiltflags reserves 12 mm finish-stick headroom
-  const IH = tilt ? Math.round((IH0 - HR) / TILT) : IH0;
-  const tY = y => tilt ? MY + 6 + HR + (y - (MY + 6)) * TILT : y; // ground (untilted page) y -> page y
+  // V97_PDF_ISO_STICKS_PAGEUP: on a landscape-rotated Tilted+flags map, viewed-up is the left edge (top of the map).
+  // Headroom moves from the top of the box to the left so sticks are not clipped; the ground tilt (page-Y squash) is unchanged.
+  function mapBox(r) { const leftHR = (tilt && pview === 'tiltflags' && r) ? HR : 0, topHR = (tilt && !leftHR) ? HR : 0;
+    return {leftHR, topHR, IW: IWfull - leftHR, IH: tilt ? Math.round((IH0 - topHR) / TILT) : IH0}; }
+  let box = mapBox(rot), IW = box.IW, IH = box.IH;
+  const tY = y => tilt ? MY + 6 + box.topHR + (y - (MY + 6)) * TILT : y; // ground (untilted page) y -> page y
   // v8.1 PDF_FIT_LANDSCAPE: draw at a finer resolution (text ~1.8x on paper instead of ~2.4x) and fit the whole drawing,
   // labels included, into the map box: grow the track to use the space, shrink it if any label would run off the page
   let BW = rot ? IH : IW, BH = rot ? IW : IH; // map drawn in its own (landscape when rotated) frame, then turned into the box
@@ -2756,7 +2763,7 @@ function makeTrackPdf(info) {
   const measure = () => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     labelBoxes.forEach(b => { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h); });
     return {x0, y0, x1, y1, X0: x0 * mapScale + mapTx, Y0: y0 * mapScale + mapTy, X1: x1 * mapScale + mapTx, Y1: y1 * mapScale + mapTy}; };
-  const stickKeep = (r, mw) => tilt ? {k: (r ? IH : IW) / mw, tilt: TILT, S: PDF_STICK_MM * 150 / 25.4, F: PDF_FINISH_STICK_MM * 150 / 25.4, C: PDF_CT_STICK_MM * 150 / 25.4, E: END_FLAG_S_MM * 150 / 25.4, rot: r, flags: pview === 'tiltflags'} : null;
+  const stickKeep = (r, mw) => { const b = mapBox(r); return tilt ? {k: (r ? b.IH : b.IW) / mw, tilt: TILT, S: PDF_STICK_MM * 150 / 25.4, F: PDF_FINISH_STICK_MM * 150 / 25.4, C: PDF_CT_STICK_MM * 150 / 25.4, E: END_FLAG_S_MM * 150 / 25.4, rot: r, flags: pview === 'tiltflags'} : null; };
   const runFit = (mw, mh) => { // fit labels + track into the map canvas; returns the last measure
     mapScale = 1; mapTx = 0; mapTy = 0; let fitM = null;
     for (let it = 0; it < 10; it++) {
@@ -2773,10 +2780,10 @@ function makeTrackPdf(info) {
     const trials = [];
     const savedDir = window.__pdfViewDir;
     ['left45', 'right45'].forEach(dir => { [false, true].forEach(r => {
-      const bw = r ? IH : IW, bh = r ? IW : IH, mw = Math.round(bw / 1.8), mh = Math.round(mw * bh / bw);
+      const b = mapBox(r), bw = r ? b.IH : b.IW, bh = r ? b.IW : b.IH, mw = Math.round(bw / 1.8), mh = Math.round(mw * bh / bw);
       window.pdfMmPx = 150 / 25.4 * mw / bw; window.__pdfViewDir = dir; window.__pdfStickKeep = stickKeep(r, mw);
       const fitM = runFit(mw, mh);
-      const kPg = (r ? IH : IW) / mw, mp = window.__mapPts || [];
+      const kPg = (r ? b.IH : b.IW) / mw, mp = window.__mapPts || [];
       const scale = (mp[0] && mp[1]) ? Math.hypot(mp[1].x - mp[0].x, mp[1].y - mp[0].y) * mapScale * kPg : 0;
       trials.push({dir, rot: r, orient: r ? 'landscape' : 'portrait', scale, mw, mh, bw, bh});
     }); });
@@ -2788,6 +2795,7 @@ function makeTrackPdf(info) {
       if (better || (tie && t.rot === defaultRot && best.rot !== defaultRot) || (tie && t.rot === best.rot && t.dir === 'left45' && best.dir !== 'left45')) best = t;
     });
     rot = best.rot; window.__pdfViewDir = best.dir;
+    box = mapBox(rot); IW = box.IW; IH = box.IH;
     const note = 'Auto: ' + (best.dir === 'left45' ? '45° left' : '45° right') + ' · ' + best.orient;
     window.lastPdfAutofit = {dir: best.dir, rot: best.rot, orient: best.orient, scale: best.scale, defaultRot, note, trials: trials.map(t => ({dir: t.dir, rot: t.rot, orient: t.orient, scale: +t.scale.toFixed(4)}))};
     window.lastPdfOrient = {land, rot, w: ext[0], h: ext[1], autofit: true};
@@ -2796,7 +2804,7 @@ function makeTrackPdf(info) {
   window.pdfMmPx = 150 / 25.4 * MW / BW;
   window.__pdfStickKeep = stickKeep(rot, MW);
   let fitM = runFit(MW, MH);
-  window.lastPdfFit = {land, rot, BW, BH, IW, IH, MW, MH, PAD, X0: fitM.X0, Y0: fitM.Y0, X1: fitM.X1, Y1: fitM.Y1, scale: mapScale, autofit: window.lastPdfAutofit};
+  window.lastPdfFit = {land, rot, BW, BH, IW, IH, MW, MH, PAD, X0: fitM.X0, Y0: fitM.Y0, X1: fitM.X1, Y1: fitM.Y1, scale: mapScale, autofit: window.lastPdfAutofit, leftHR: box.leftHR, topHR: box.topHR}; // V97
   const img = fctx.getImageData(0, 0, MW, MH), d = img.data;
   if (cmode === 'colour') { // V89_PDF_COLOUR_MODE: grey = black ink as before; pure R/G/B keys = ring / start / track inks
     const K = [PDF_INK.ring, PDF_INK.start, PDF_INK.track];
@@ -2812,16 +2820,16 @@ function makeTrackPdf(info) {
   }
   pdfColourPrint = false;
   fctx.putImageData(img, 0, 0);
-  if (tilt) { g.save(); g.translate(0, MY + 6 + HR); g.scale(1, TILT); g.translate(0, -(MY + 6)); } // V93: ground layer transform
-  if (rot) { g.save(); g.translate(M + 6, MY + 6 + IH); g.rotate(-Math.PI / 2); g.drawImage(fullcanvas, 0, 0, MW, MH, 0, 0, IH, IW); g.restore(); } // PDF_PORTRAIT_MAP_ROTATE
-  else g.drawImage(fullcanvas, 0, 0, MW, MH, M + 6, MY + 6, IW, IH);
+  if (tilt) { g.save(); g.translate(0, MY + 6 + box.topHR); g.scale(1, TILT); g.translate(0, -(MY + 6)); } // V93: ground layer transform; V97 topHR is 0 when headroom is on the left
+  if (rot) { g.save(); g.translate(M + 6 + box.leftHR, MY + 6 + IH); g.rotate(-Math.PI / 2); g.drawImage(fullcanvas, 0, 0, MW, MH, 0, 0, IH, IW); g.restore(); } // PDF_PORTRAIT_MAP_ROTATE
+  else g.drawImage(fullcanvas, 0, 0, MW, MH, M + 6 + box.leftHR, MY + 6, IW, IH);
   // V88_ARTICLE_HIGHLIGHT_SWIPE: a hand-done yellow highlighter swipe over each article ring. Drawn with 'multiply', so it
   // sits beneath the black ink (the ring and its label stay fully black) and prints as a light grey on black-and-white printers.
   window.lastPdfSwipes = [];
   if (cmode !== 'mono') { // V89: swipes always drawn in Colour; V91_MONO_NO_SWIPES: none in Monochrome (rings only)
     const toPage = (x, y) => { const X = x * mapScale + mapTx, Y = y * mapScale + mapTy;
-      if (rot) { const u = X * IH / MW, v = Y * IW / MH; return [M + 6 + v, MY + 6 + IH - u]; }
-      return [M + 6 + X * IW / MW, MY + 6 + Y * IH / MH]; };
+      if (rot) { const u = X * IH / MW, v = Y * IW / MH; return [M + 6 + box.leftHR + v, MY + 6 + IH - u]; }
+      return [M + 6 + box.leftHR + X * IW / MW, MY + 6 + Y * IH / MH]; };
     const kPage = (rot ? IH : IW) / MW; // page px per map-canvas px
     (artRings || []).forEach((z, n) => {
       const [px, py] = toPage(z.cx, z.cy), R = Math.max(8, z.r * mapScale * kPage);
@@ -2832,8 +2840,8 @@ function makeTrackPdf(info) {
   }
   // V93: flag positions on the (untilted) page, for the flag colours and the flag sticks
   const vPage = (x, y) => { const X = x * mapScale + mapTx, Y = y * mapScale + mapTy;
-    if (rot) { const u = X * IH / MW, v = Y * IW / MH; return [M + 6 + v, MY + 6 + IH - u]; }
-    return [M + 6 + X * IW / MW, MY + 6 + Y * IH / MH]; };
+    if (rot) { const u = X * IH / MW, v = Y * IW / MH; return [M + 6 + box.leftHR + v, MY + 6 + IH - u]; }
+    return [M + 6 + box.leftHR + X * IW / MW, MY + 6 + Y * IH / MH]; };
   const kPg = (rot ? IH : IW) / MW, mp = window.__mapPts || [];
   window.lastPdfLeg1 = (mp[0] && mp[1]) ? (() => { const A = vPage(mp[0].x, mp[0].y), B = vPage(mp[1].x, mp[1].y); return {sx: A[0], sy: tY(A[1]), x: B[0], y: tY(B[1]), ax: A[0], ay: A[1], bx: B[0], by: B[1]}; })() : null;
   const flagPts = mp.map((p, idx) => ({p, idx})).filter(o => o.p.fo && o.idx < mp.length - 1); // every flag except the end (chequered flags)
@@ -2850,16 +2858,20 @@ function makeTrackPdf(info) {
   window.lastPdfSticks = [];
   if (pview === 'tiltflags') { // V93_PDF_ISO_PENNANTS: above-ground layer, not squashed: a stick + pennant at each flag, nearest drawn last
     const S = PDF_STICK_MM * 150 / 25.4, LEAN = 20 * Math.PI / 180;
+    const vUp = box.leftHR ? [-1, 0] : [0, -1], vRt = box.leftHR ? [0, -1] : [1, 0]; // V97: landscape viewed-up is page-left (top of the map)
+    window.lastPdfViewAxis = {up: vUp, right: vRt, rot: !!rot};
+    const tipOf = (B, T, SS) => { const dx = T[0] - B[0], dy = T[1] - B[1], A = [T[0] + dx * 0.02, T[1] + dy * 0.02], Bt = [T[0] - dx * 0.4, T[1] - dy * 0.4];
+      return {A, Bt, tip: [(A[0] + Bt[0]) / 2 + vRt[0] * SS * 0.62 + (-vUp[0]) * SS * 0.03, (A[1] + Bt[1]) / 2 + vRt[1] * SS * 0.62 + (-vUp[1]) * SS * 0.03]}; };
     const sticks = flagPts.map(({p, idx}) => { const v = vPage(p.x, p.y), B = [v[0], tY(v[1])];
       const lg = legs[p.leg], corner = idx > 0 && lg && p.leg < legs.length - 1 && lg.flags[lg.flags.length - 1] === p.fo && mp[idx + 1];
-      let T = [B[0], B[1] - S], lean = null;
+      let T = [B[0] + vUp[0] * S, B[1] + vUp[1] * S], lean = null;
       if (corner) { const w = vPage(mp[idx + 1].x, mp[idx + 1].y); let ux = w[0] - v[0], uy = w[1] - v[1]; const L = Math.hypot(ux, uy) || 1; ux /= L; uy /= L; // next leg's direction on the ground
-        T = [B[0] + ux * S * Math.sin(LEAN), B[1] - S * Math.cos(LEAN) + uy * TILT * S * Math.sin(LEAN)]; lean = [ux, uy]; }
+        T = [B[0] + vUp[0] * S * Math.cos(LEAN) + ux * S * Math.sin(LEAN), B[1] + vUp[1] * S * Math.cos(LEAN) + uy * TILT * S * Math.sin(LEAN)]; lean = [ux, uy]; }
       const col = idx === 0 ? (sCol || (cmode === 'colour' ? 'rgb(' + PDF_INK.start.join(',') + ')' : '#9a9a9a')) : (fCol || (cmode === 'colour' ? '#222222' : '#ffffff'));
       return {idx, leg: p.leg, flag: p.flag, B, T, corner: !!corner, lean, col}; }).sort((a, b) => a.B[1] - b.B[1]);
     sticks.forEach(k => { const {B, T} = k, dx = T[0] - B[0], dy = T[1] - B[1];
       g.save(); g.lineCap = 'round'; g.strokeStyle = '#333'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(B[0], B[1]); g.lineTo(T[0], T[1]); g.stroke();
-      const A = [T[0] + dx * 0.02, T[1] + dy * 0.02], Bt = [T[0] - dx * 0.4, T[1] - dy * 0.4], tip = [(A[0] + Bt[0]) / 2 + S * 0.62, (A[1] + Bt[1]) / 2 + S * 0.03]; // pennant flies to the right
+      const {A, Bt, tip} = tipOf(B, T, S); // pennant flies to viewed-right
       g.fillStyle = k.col; g.strokeStyle = '#222'; g.lineWidth = 1.4; g.lineJoin = 'round';
       g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(tip[0], tip[1]); g.lineTo(Bt[0], Bt[1]); g.closePath(); g.fill(); g.stroke();
       g.fillStyle = '#333'; g.beginPath(); g.arc(T[0], T[1], 2.2, 0, Math.PI * 2); g.fill(); g.restore();
@@ -2869,10 +2881,10 @@ function makeTrackPdf(info) {
     const xStd = xCol || (cmode === 'colour' ? '#0a6e80' : '#ffffff');
     window.lastPdfFlagCols.cross = xCol; window.lastPdfCtSticks = [];
     const ctPts = []; (ctSegs || []).forEach(seg => { [0, 0.25, 0.75, 1].forEach(t => ctPts.push({x: seg.x1 + (seg.x2 - seg.x1) * t, y: seg.y1 + (seg.y2 - seg.y1) * t})); });
-    const ctSticks = ctPts.map(p => { const v = vPage(p.x, p.y), B = [v[0], tY(v[1])]; return {B, T: [B[0], B[1] - CS], col: xStd, S: CS}; }).sort((a, b) => a.B[1] - b.B[1]);
+    const ctSticks = ctPts.map(p => { const v = vPage(p.x, p.y), B = [v[0], tY(v[1])]; return {B, T: [B[0] + vUp[0] * CS, B[1] + vUp[1] * CS], col: xStd, S: CS}; }).sort((a, b) => a.B[1] - b.B[1]);
     ctSticks.forEach(k => { const {B, T} = k, dx = T[0] - B[0], dy = T[1] - B[1];
       g.save(); g.lineCap = 'round'; g.strokeStyle = '#333'; g.lineWidth = 2.0; g.beginPath(); g.moveTo(B[0], B[1]); g.lineTo(T[0], T[1]); g.stroke();
-      const A = [T[0] + dx * 0.02, T[1] + dy * 0.02], Bt = [T[0] - dx * 0.4, T[1] - dy * 0.4], tip = [(A[0] + Bt[0]) / 2 + CS * 0.62, (A[1] + Bt[1]) / 2 + CS * 0.03];
+      const {A, Bt, tip} = tipOf(B, T, CS);
       g.fillStyle = k.col; g.strokeStyle = '#222'; g.lineWidth = 1.2; g.lineJoin = 'round';
       g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(tip[0], tip[1]); g.lineTo(Bt[0], Bt[1]); g.closePath(); g.fill(); g.stroke();
       g.fillStyle = '#333'; g.beginPath(); g.arc(T[0], T[1], 1.7, 0, Math.PI * 2); g.fill(); g.restore();
@@ -2883,21 +2895,22 @@ function makeTrackPdf(info) {
       const SS = PDF_CT_STICK_MM * 150 / 25.4, slCol = cmode === 'colour' ? pdfColHex(info.slCol !== undefined ? info.slCol : pdfFlagSetting(PDF_SL_KEY)) : null;
       const slStd = slCol || (cmode === 'colour' ? '#1e8449' : '#9a9a9a');
       window.lastPdfFlagCols.sl = slCol;
-      const slSticks = window.__pdfGateEnds.map(p => { const v = vPage(p.x, p.y), B = [v[0], tY(v[1])]; return {B, T: [B[0], B[1] - SS], col: slStd, S: SS}; }).sort((a, b) => a.B[1] - b.B[1]);
+      const slSticks = window.__pdfGateEnds.map(p => { const v = vPage(p.x, p.y), B = [v[0], tY(v[1])]; return {B, T: [B[0] + vUp[0] * SS, B[1] + vUp[1] * SS], col: slStd, S: SS}; }).sort((a, b) => a.B[1] - b.B[1]);
       slSticks.forEach(k => { const {B, T} = k, dx = T[0] - B[0], dy = T[1] - B[1];
         g.save(); g.lineCap = 'round'; g.strokeStyle = '#333'; g.lineWidth = 2.0; g.beginPath(); g.moveTo(B[0], B[1]); g.lineTo(T[0], T[1]); g.stroke();
-        const A = [T[0] + dx * 0.02, T[1] + dy * 0.02], Bt = [T[0] - dx * 0.4, T[1] - dy * 0.4], tip = [(A[0] + Bt[0]) / 2 + SS * 0.62, (A[1] + Bt[1]) / 2 + SS * 0.03];
+        const {A, Bt, tip} = tipOf(B, T, SS);
         g.fillStyle = k.col; g.strokeStyle = '#222'; g.lineWidth = 1.2; g.lineJoin = 'round';
         g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(tip[0], tip[1]); g.lineTo(Bt[0], Bt[1]); g.closePath(); g.fill(); g.stroke();
         g.fillStyle = '#333'; g.beginPath(); g.arc(T[0], T[1], 1.7, 0, Math.PI * 2); g.fill(); g.restore();
         window.lastPdfStartLineSticks.push(k); });
     }
-  } else { window.lastPdfCtSticks = []; window.lastPdfStartLineSticks = []; }
+  } else { window.lastPdfCtSticks = []; window.lastPdfStartLineSticks = []; window.lastPdfViewAxis = null; }
   window.lastPdfEndFlag = null; window.lastPdfFinishUpright = null;
   if (pview === 'tiltflags' && window.__endPt) { // V94_PDF_FINISH_UPRIGHT: Tilted + flags — crossed finish flags on upright sticks, palette colour, not rotated with the last leg
     const ev = vPage(window.__endPt.x, window.__endPt.y), B = [ev[0], tY(ev[1])];
     const dark = (cmode === 'colour' && fCol) ? fCol : '#000000';
-    window.lastPdfFinishUpright = drawFinishUpright(g, B, PDF_FINISH_STICK_MM * 150 / 25.4, dark); // V95_PDF_FINISH_SIZE15: 12 mm sticks, 1.5x the corner pennants
+    const axis = window.lastPdfViewAxis || {up: [0, -1], right: [1, 0]};
+    window.lastPdfFinishUpright = drawFinishUpright(g, B, PDF_FINISH_STICK_MM * 150 / 25.4, dark, axis); // V95_PDF_FINISH_SIZE15: 12 mm sticks, 1.5x the corner pennants
   } else if (window.__endPt) { // Flat, and Tilted with no flags: the existing ground-level chequered symbol (unchanged)
     const X = window.__endPt.x * mapScale + mapTx, Y = window.__endPt.y * mapScale + mapTy;
     const ep = rot ? [M + 6 + Y * IW / MH, MY + 6 + IH - X * IH / MW] : [M + 6 + X * IW / MW, MY + 6 + Y * IH / MH];
@@ -3227,7 +3240,7 @@ document.getElementById('new-nosave').onclick = () => {
 //   "track":{level,legs,articlesPlaced,crossTracksPlaced,hideDesc,trackDone,t}}
 // Future versions must keep reading formatVersion 1 files.
 // v7.5 optional (still format v1): flag.lblOff / leg.lblOff = {key:[dx,dy]} moved-label offsets; absent = auto placement.
-const TRACK_FORMAT = 'tracking-track', TRACK_FORMAT_VERSION = 1, APP_VERSION = '9.6';
+const TRACK_FORMAT = 'tracking-track', TRACK_FORMAT_VERSION = 1, APP_VERSION = '9.7';
 // ===== v7.7: plain-English .track file (format 2). Grammar in FILE-FORMAT.md. =====
 // Line:  Head (optional comment): name value; name value; ...
 // value: none | yes | no | number | bare word | "JSON string" | {JSON} | [JSON]
