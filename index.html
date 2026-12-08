@@ -231,7 +231,7 @@ html.day .lic-about a { color:#0B5560; }
 <body>
 <div id="start-page" style="position:fixed;inset:0;background:#1a1a1a;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:200;">
   <h1 style="color:#ffeb3b;margin-bottom:4px;">Tracking</h1>
-  <div id="start-ver" style="font-size:13px;color:#aaa;margin-bottom:14px;">v9.9 · © All Breeds Tracking Club</div>
+  <div id="start-ver" style="font-size:13px;color:#aaa;margin-bottom:14px;">v10.0 · © All Breeds Tracking Club</div>
   <button id="start-badge" type="button" style="font-size:13px;padding:6px 12px;margin-bottom:12px;"></button>
   <p style="margin-bottom:16px;">Select track level</p>
   <select id="start-level" style="font-size:20px;padding:12px;margin-bottom:20px;">
@@ -323,7 +323,7 @@ html.day .lic-about a { color:#0B5560; }
 </div>
 <div id="about-modal" class="modal" style="z-index:460;"><!-- V87_LICENCE: Menu > About -->
   <div class="modal-content">
-    <h3 style="color:#ffeb3b;margin-top:0;">Tracking v9.9</h3>
+    <h3 style="color:#ffeb3b;margin-top:0;">Tracking v10.0</h3>
     <div id="about-lic" style="font-size:14px;"></div>
     <div class="lic-about">© All Breeds Tracking Club.<br>Unlock codes: email the secretary at <a href="mailto:trackingapp.zrphg@simplelogin.com?subject=Tracking%20app%20unlock%20code">trackingapp.zrphg@simplelogin.com</a><br>Suggestions: <a href="mailto:trackingapp.zrphg@simplelogin.com?subject=Tracking%20app%20suggestion">trackingapp.zrphg@simplelogin.com</a><br>Donations to the club equipment fund: <a href="mailto:trackingapp.zrphg@simplelogin.com?subject=Club%20equipment%20fund%20donation">contact us</a></div>
     <div style="display:flex;justify-content:flex-end;margin-top:10px;"><button id="about-close" type="button">Close</button></div>
@@ -562,10 +562,11 @@ async function tcVerify(code) {
   const key = await crypto.subtle.importKey('jwk', TC_PUB, {name: 'ECDSA', namedCurve: 'P-256'}, false, ['verify']);
   const good = await crypto.subtle.verify({name: 'ECDSA', hash: 'SHA-256'}, key, sig, tcSignedBytes(payload));
   if (!good) return null;
-  if (payload[0] === 3) { // V87_LICENCE v3 = [3][start x2][expiry x2][id x3][type 0 Personal / 1 Club][name len][name][club len][club]
+  if (payload[0] === 3) { // V87_LICENCE v3 = [3][start x2][expiry x2][id x3][type 0 Personal / 1 Club / 2 Judge][name len][name][club len][club]
     const nl = payload[9], cl = payload[10 + nl];
     return {exp: (payload[3] << 8) | payload[4], start: (payload[1] << 8) | payload[2], id: Array.from(payload.slice(5, 8)).map(x => x.toString(16).padStart(2, '0')).join(''),
-      type: payload[8] === 1 ? 'Club' : 'Personal', name: tcCleanName(new TextDecoder().decode(payload.slice(10, 10 + nl))),
+      type: payload[8] === 1 ? 'Club' : payload[8] === 2 ? 'Judge' : 'Personal', // V100_LICENCE_JUDGE: type byte 2 = Judge (free)
+      name: tcCleanName(new TextDecoder().decode(payload.slice(10, 10 + nl))),
       club: tcCleanClub(new TextDecoder().decode(payload.slice(11 + nl, 11 + nl + cl)))};
   }
   const name = plen > 7 ? tcCleanName(new TextDecoder().decode(payload.slice(7))) : '';
@@ -2855,7 +2856,7 @@ function makeTrackPdf(info) {
   window.lastPdfFlagCols = {flag: fCol, start: sCol, cross: cmode === 'colour' ? pdfColHex(info.crossCol !== undefined ? info.crossCol : pdfFlagSetting(PDF_CROSS_KEY)) : null, sl: cmode === 'colour' ? pdfColHex(info.slCol !== undefined ? info.slCol : pdfFlagSetting(PDF_SL_KEY)) : null, mode: cmode};
   { // V98_PDF_TILTFLAGS_GREY_DOTS / V98_PDF_FINISH_DOT: ground-layer flag dots + finish base dot
     const greyDots = pview === 'tiltflags' && cmode === 'colour'; // grey only in Colour Tilted+flags; Flat, Tilted, and mono unchanged
-    const GREY = '#666666';
+    const GREY = '#D3D3D3'; // V100_PDF_GREY_DOTS_LIGHTER: very light grey (was #666666); rim stays #222
     window.lastPdfGroundDots = [];
     g.save(); g.lineWidth = 1.6; g.strokeStyle = '#222';
     const ringAt = new Set((artRings || []).filter(z => z.atFlag).map(z => z.p)); // an article ring at the flag covers the dot: leave the ring alone
@@ -3254,7 +3255,7 @@ document.getElementById('new-nosave').onclick = () => {
 //   "track":{level,legs,articlesPlaced,crossTracksPlaced,hideDesc,trackDone,t}}
 // Future versions must keep reading formatVersion 1 files.
 // v7.5 optional (still format v1): flag.lblOff / leg.lblOff = {key:[dx,dy]} moved-label offsets; absent = auto placement.
-const TRACK_FORMAT = 'tracking-track', TRACK_FORMAT_VERSION = 1, APP_VERSION = '9.9';
+const TRACK_FORMAT = 'tracking-track', TRACK_FORMAT_VERSION = 1, APP_VERSION = '10.0';
 // ===== v7.7: plain-English .track file (format 2). Grammar in FILE-FORMAT.md. =====
 // Line:  Head (optional comment): name value; name value; ...
 // value: none | yes | no | number | bare word | "JSON string" | {JSON} | [JSON]
